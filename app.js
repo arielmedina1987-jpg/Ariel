@@ -26,7 +26,7 @@ const log=(kind,item,x={})=>{if(mode==='proof'){if(kind==='game'&&x.ending)(K.st
 let fresh=null;const cache=()=>{if(!demo&&mode==='kid')ls.set('mm-cache-'+token,K)};
 const mark=(p,onn,src='read')=>{const w=strip(p);K.words=K.words.filter(x=>x.w!==w);if(onn)K.words.unshift({w,p});if(mode!=='proof')send('word',{t:token,w,p,on:onn,src});cache()};
 const streak=()=>{let n=0,d=new Date();if(!K.days.includes(dayKey(d)))d=new Date(+d-864e5);while(K.days.includes(dayKey(d))){n++;d=new Date(+d-864e5)}return n};
-let back=()=>{};const leave=()=>{stopT();recStop();G=null;page(mode==='proof'?proofs:back,true)};
+let back=()=>{};const leave=()=>{stopT();recStop();G=null;page(back,true)};
 
 /* מסך הבית של הילד */
 const story=id=>STORIES.find(s=>s.id===id),read=id=>K.reads.some(r=>r.item===id),ends=id=>new Set(K.reads.filter(r=>r.item===id&&r.ending).map(r=>r.ending)).size;
@@ -45,18 +45,22 @@ const sCard=(s,b)=>`<button class="tile" data-s="${s.id}">${ART.scene(s.cover)}$
 const GRP=[['b','משחקי לוח ותנועה'],['w','משחקי מילים ואותיות'],['s','משחקי משפטים'],...MORE.mcats.map(c=>[c[0],c[1]])],MG=()=>GAMES.filter(g=>g[5][0]==='m').length;
 const gCards=m=>GRP.filter(([k])=>!m||k===m).map(([k,t])=>`<h2 class="gh">${t}</h2><div class="tiles gm">${GAMES.filter(g=>g[5]===k).map(g=>`<button class="tile" data-g="${g[0]}">${gcov(g[4],g[3])}${playedG(g[0])?'<span class="badge g">שיחקתי!</span>':''}<div class="t"><h3>${g[1]}</h3><span>${g[2]}</span></div></button>`).join('')}</div>`).join('');
 const playedG=g=>(K.stages||[]).some(x=>x.item===g&&(x.ending==='l'+lvl||TOPICS.some(z=>z.id===x.ending)));
-/* מסך הרמה: שלוש קוביות */
+/* שלוש הקוביות הראשיות, אצל הילד וגם באזור של מיכל */
+const root=()=>mode==='proof'?proofs():home();
+const cubes=(L,d)=>`<button class="cube" data-go="s">${ART.scene(['','field book.200.1.5 cat.90.8.0.o','class book.200.1.5 dragon.90.7','nightsea book.200.1.5 turtle.90.7'][lvl])}<div><h3>סיפורים</h3><span>${d?`קראתי ${d} מתוך ${L.length}`:L.length+' סיפורים'}</span></div></button><button class="cube" data-go="g">${gcov('bingo','#c5e6f3')}<div><h3>משחקים</h3><span>${GAMES.length-MG()} משחקים</span></div></button>
+ <button class="cube w mth" data-go="m">${gcov('math','')}<div><h3>משחקי חשבון</h3><span>${MG()} משחקים עם מספרים</span></div></button>`;
+const goCube=()=>on('[data-go]',b=>{FX.tap();page({s:shelfS,g:shelfG,m:shelfM,p:mine}[b.dataset.go],true)});
+/* מסך הרמה */
 function home(){back=home;hb(...(mode==='lesson'?[]:[['אזור הורים',()=>page(gate,true)]]));const st=stickers(K.stars),n=streak(),L=STORIES.filter(s=>s.l===lvl),d=L.filter(s=>read(s.id)).length,w=K.words.length;
  app.innerHTML=ban()+`<div class="hero">${ART.scene('field tree.225.7 bush.330.4')}<div class="hi in"><h1>שלום, ${esc(K.name)}!</h1><div class="row"><span class="chip">${STAR}${K.stars} כוכבים</span>${n>1?`<span class="chip">${FIRE}${n} ימים ברצף</span>`:n&&K.days.includes(dayKey(new Date()))?`<span class="chip">${FIRE}קראתי היום!</span>`:''}</div></div>${ART.worm('happy')}</div>
- <div class="in">${tabs()}<div class="cubes"><button class="cube" data-go="s">${ART.scene(['','field book.200.1.5 cat.90.8.0.o','class book.200.1.5 dragon.90.7','nightsea book.200.1.5 turtle.90.7'][lvl])}<div><h3>סיפורים</h3><span>${d?`קראתי ${d} מתוך ${L.length}`:L.length+' סיפורים'}</span></div></button><button class="cube" data-go="g">${gcov('bingo','#c5e6f3')}<div><h3>משחקים</h3><span>${GAMES.length-MG()} משחקים</span></div></button>
- <button class="cube w mth" data-go="m">${gcov('math','')}<div><h3>משחקי חשבון</h3><span>${MG()} משחקים עם מספרים</span></div></button>
+ <div class="in">${tabs()}<div class="cubes">${cubes(L,d)}
  <button class="cube w" data-go="p"><div class="pr">${[0,1,2].map(i=>{const k=STICKERS[st>3?st-3+i:i];return i<st?ART.item(k,k==='cat'?'o':''):STAR}).join('')}</div><div><h3>ההתקדמות שלי</h3><span>${st===1?'מדבקה אחת':st+' מדבקות'}${w?`, ${w===1?'מילה אחת מחכה':w+' מילים מחכות'} לתרגול`:''}</span></div></button></div></div>`;
- on('[data-l]',b=>{setL(+b.dataset.l);const y=scrollY;FX.tap();home();scrollTo({top:y,behavior:'instant'})});on('[data-go]',b=>{FX.tap();page({s:shelfS,g:shelfG,m:shelfM,p:mine}[b.dataset.go],true)});unban()}
-function shelfS(){back=shelfS;hb(['חזרה',()=>page(home,true)]);app.innerHTML=ban()+`<div class="in"><h1 style="margin-top:14px">סיפורים, רמה ${lvl}</h1><div class="tiles">${STORIES.filter(s=>s.l===lvl).map(s=>sCard(s,1)).join('')}</div></div>`;on('[data-s]',b=>{FX.tap();open(b.dataset.s)});unban()}
+ on('[data-l]',b=>{setL(+b.dataset.l);const y=scrollY;FX.tap();home();scrollTo({top:y,behavior:'instant'})});goCube();unban()}
+function shelfS(){back=shelfS;hb(['חזרה',()=>page(root,true)]);app.innerHTML=ban()+`<div class="in"><h1 style="margin-top:14px">סיפורים, רמה ${lvl}</h1><div class="tiles">${STORIES.filter(s=>s.l===lvl).map(s=>sCard(s,mode!=='proof')).join('')}</div></div>`;on('[data-s]',b=>{FX.tap();open(b.dataset.s)});unban()}
 function shelf(t,body,up){hb(['חזרה',()=>page(up,true)]);app.innerHTML=ban()+`<div class="in"><h1 style="margin-top:14px">${t}</h1>${body}</div>`;on('[data-g]',b=>{FX.tap();play(b.dataset.g)});unban()}
 /* דף קוביות: כל קטגוריה היא קובייה, ורק אחרי שנוגעים בה רואים את המשחקים שלה */
 const CATS=[['b','לוח ותנועה','snakes'],['w','מילים ואותיות','ehvi'],['s','משפטים','scene'],...MORE.mcats];
-const cats=(t,p,C,me)=>{back=me;shelf(`${t}, רמה ${lvl}`,`<p>${p}</p><div class="cubes">${C.map(([k,n,c])=>{const A=GAMES.filter(g=>g[5]===k),d=A.filter(g=>playedG(g[0])).length;return`<button class="cube" data-mc="${k}">${gcov(c,'')}<div><h3>${n}</h3><span>${d?`שיחקתי ב־${d} מתוך ${A.length}`:A.length+' משחקים'}</span></div></button>`}).join('')}</div>`,home);on('[data-mc]',b=>{FX.tap();page(SM[b.dataset.mc],true)})};
+const cats=(t,p,C,me)=>{back=me;shelf(`${t}, רמה ${lvl}`,`<p>${p}</p><div class="cubes">${C.map(([k,n,c])=>{const A=GAMES.filter(g=>g[5]===k),d=A.filter(g=>playedG(g[0])).length;return`<button class="cube" data-mc="${k}">${gcov(c,'')}<div><h3>${n}</h3><span>${d?`שיחקתי ב־${d} מתוך ${A.length}`:A.length+' משחקים'}</span></div></button>`}).join('')}</div>`,root);on('[data-mc]',b=>{FX.tap();page(SM[b.dataset.mc],true)})};
 function shelfG(){cats('משחקים','בוחרים סוג של משחקים.',CATS.slice(0,3),shelfG)}
 function shelfM(){cats('משחקי חשבון','בוחרים נושא. לפני כל משחק יש הסבר קצר.',MORE.mcats,shelfM)}
 const SM=Object.fromEntries(CATS.map(([k,t])=>[k,function me(){back=me;shelf(`${t}, רמה ${lvl}`,gCards(k).replace(/<h2 class="gh">[^<]*<\/h2>/,''),k[0]==='m'?shelfM:shelfG)}]));
@@ -185,10 +189,8 @@ async function student(id){lastId=id;const g=gen;hb(['כל התלמידים',()=
  $('form').onsubmit=async e=>{e.preventDefault();if(await ask('edit',{s:sess,id,name:$('#en').value.trim(),level:s.level},$('form .err')))page(()=>student(id),true)};
  const two=(sel,q,op,after)=>on(sel,async b=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent=q;return}if(await ask(op,{s:sess,id},$('form .err')))after()});
  two('#rl','הקישור הישן יפסיק לעבוד. להחליף?','relink',()=>page(()=>student(id),true));two('#rm','כל הנתונים יימחקו לתמיד. למחוק?','remove',()=>page(teacher,true))}
-function proofs(){hb(['חזרה',()=>{mode='kid';K=null;page(teacher,true)}]);app.innerHTML=`<div class="in"><h1 style="margin-top:14px">סיפורים ומשחקים</h1><p>כל מה שהתלמידים רואים, פתוח לקריאה ולמשחק. מה שעושים כאן לא נרשם לאף תלמיד.</p>${tabs()}
- <h2>משחקים</h2>${gCards()}
- <h2>סיפורים</h2><p class="s">בתוך הסיפור אפשר להדליק ניקוד ולבדוק אותו.</p><div class="tiles">${STORIES.filter(s=>s.l===lvl).map(s=>sCard(s,0)).join('')}</div></div>`;
- on('[data-l]',b=>{lvl=+b.dataset.l;proofs()});on('[data-s]',b=>open(b.dataset.s));on('[data-g]',b=>{FX.tap();play(b.dataset.g)})}
+function proofs(){back=proofs;hb(['חזרה',()=>{mode='kid';K=null;page(teacher,true)}]);app.innerHTML=`<div class="in"><h1 style="margin-top:14px">סיפורים ומשחקים</h1><p>כל מה שהתלמידים רואים, פתוח לקריאה ולמשחק. מה שעושים כאן לא נרשם לאף תלמיד.</p>${tabs()}<div class="cubes">${cubes(STORIES.filter(s=>s.l===lvl),0)}</div></div>`;
+ on('[data-l]',b=>{lvl=+b.dataset.l;FX.tap();proofs()});goCube()}
 
 /* כניסה */
 function landing(){hb();app.innerHTML=`<div class="hero">${ART.scene('field tree.330 k.noa.130 k.itay.200')}</div><div class="in"><div class="big"><h1>ברוכים הבאים לפינת הקריאה</h1>${demo?`<p>זו הדגמה עם תלמידים לדוגמה. הנתונים נשמרים רק במכשיר הזה.</p><div class="row"><button class="go" id="k">כניסה כתלמיד (נועם)</button><button class="go" id="m" style="background:#b8503d;box-shadow:0 5px 0 #853627">האזור של מיכל</button></div><button class="alt" id="rs">איפוס ההדגמה</button>`:`<p>${linkBad?'הקישור הזה כבר לא פעיל. אפשר לבקש ממיכל קישור חדש.':'נכנסים עם הקישור האישי שקיבלתם ממיכל.'}</p><div class="row"><a class="go" href="about.html">להכיר את מיכל</a><button class="alt" id="m">כניסה למיכל</button></div>`}</div></div>`;

@@ -19,6 +19,13 @@ create table if not exists reading.events(
 create table if not exists reading.words(
   student uuid not null references reading.students on delete cascade,
   w text not null, p text not null, src text not null, at timestamptz not null default now(), primary key(student, w));
+create table if not exists reading.recordings(
+  id bigint generated always as identity primary key,
+  student uuid not null references reading.students on delete cascade,
+  item text not null, mime text not null, secs int not null default 0, data bytea not null,
+  heard boolean not null default false, at timestamptz not null default now());
+create index if not exists recordings_s on reading.recordings(student, at desc);
+alter table reading.recordings enable row level security;
 create table if not exists reading.teacher(one boolean primary key default true check (one), pw text, setup text);
 create table if not exists reading.sessions(h text primary key, until timestamptz not null);
 create table if not exists reading.tries(k text not null, at timestamptz not null default now());
@@ -56,10 +63,10 @@ create or replace function public.reading_api(op text, a jsonb default '{}') ret
 language plpgsql volatile security definer set search_path = reading, pg_temp as $$
 declare st students; t teacher; sid uuid; tok text; v_ok int; v_n int; v_words int; v_secs int; v_wpm int; k text; teach boolean;
 begin
-  if a is null or length(a::text) > 4000 then return '{"error":"bad"}'; end if;
+  if a is null or length(a::text) > (case when op = 'rec' then 3600000 else 4000 end) then return '{"error":"bad"}'; end if;
   teach := exists(select 1 from sessions where h = reading.sha(a->>'s') and until > now());
 
-  if op in ('kid','log','word','parent') then
+  if op in ('kid','log','word','parent','rec') then
     select * into st from students where token = a->>'t';
     if st.id is null then return '{"error":"link"}'; end if;
     if op = 'kid' then return reading.kid(st.id); end if;
@@ -74,6 +81,15 @@ begin
         if (select count(*) from words where student = st.id) >= 200 then return '{"error":"full"}'; end if;
         insert into words(student, w, p, src) values(st.id, a->>'w', a->>'p', case when a->>'src' = 'game' then 'game' else 'read' end) on conflict do nothing;
       else delete from words where student = st.id and w = a->>'w'; end if;
+      return '{"ok":true}';
+    end if;
+    if op = 'rec' then
+      if coalesce(a->>'item','') !~ '^[a-z0-9]{1,20}$' or coalesce(a->>'mime','') !~ '^audio/(mp4|webm|ogg|aac)$' or length(coalesce(a->>'d','')) < 100 then return '{"error":"bad"}'; end if;
+      if reading.blocked('r:' || st.id, 12) then return '{"error":"wait"}'; end if;
+      insert into tries(k) values('r:' || st.id);
+      insert into recordings(student, item, mime, secs, data) values(st.id, a->>'item', a->>'mime', least(greatest(coalesce((a->>'secs')::int, 0), 0), 900), decode(a->>'d', 'base64'));
+      -- keep the ten newest of each student, and nothing older than 60 days
+      delete from recordings where at < now() - interval '60 days' or (student = st.id and id not in (select id from recordings where student = st.id order by id desc limit 10));
       return '{"ok":true}';
     end if;
     k := a->>'kind';
@@ -105,9 +121,10 @@ begin
   if not teach then return '{"error":"login"}'; end if;
   if op = 'logout' then delete from sessions where h = reading.sha(a->>'s'); return '{"ok":true}'; end if;
   if op = 'list' then
+    delete from recordings where at < now() - interval '60 days';
     return (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'name', name, 'level', level, 'token', token, 'code', code,
       'last', (select max(at) from events where student = s.id), 'done', (select count(*) from events where student = s.id and kind = 'read'),
-      'wpm', (select wpm from events where student = s.id and wpm is not null order by at desc limit 1), 'words', (select count(*) from words where student = s.id)) order by name), '[]') from students s);
+      'wpm', (select wpm from events where student = s.id and wpm is not null order by at desc limit 1), 'words', (select count(*) from words where student = s.id), 'rec', (select count(*) from recordings where student = s.id and not heard)) order by name), '[]') from students s);
   end if;
   if op = 'add' then
     if length(trim(coalesce(a->>'name',''))) not between 1 and 30 or (a->>'level')::int not between 1 and 3 then return '{"error":"bad"}'; end if;
@@ -117,13 +134,19 @@ begin
   end if;
   sid := (a->>'id')::uuid; if not exists(select 1 from students where id = sid) then return '{"error":"gone"}'; end if;
   if op = 'report' then return reading.report(sid); end if;
+  if op = 'recs' then return (select coalesce(jsonb_agg(jsonb_build_object('rid', id, 'item', item, 'secs', secs, 'heard', heard, 'at', at) order by id desc), '[]') from recordings where student = sid and at > now() - interval '60 days'); end if;
+  if op = 'recget' then
+    update recordings set heard = true where student = sid and id = (a->>'rid')::bigint;
+    return coalesce((select jsonb_build_object('mime', mime, 'd', translate(encode(data, 'base64'), chr(10), '')) from recordings where student = sid and id = (a->>'rid')::bigint), '{"error":"gone"}');
+  end if;
+  if op = 'recdel' then delete from recordings where student = sid and id = (a->>'rid')::bigint; return '{"ok":true}'; end if;
   if op = 'edit' then
     if length(trim(coalesce(a->>'name',''))) not between 1 and 30 or (a->>'level')::int not between 1 and 3 then return '{"error":"bad"}'; end if;
     update students set name = trim(a->>'name'), level = (a->>'level')::int where id = sid; return '{"ok":true}'; end if;
   if op = 'relink' then update students set token = reading.rnd(18), code = reading.newcode() where id = sid; return '{"ok":true}'; end if;
   if op = 'remove' then delete from students where id = sid; return '{"ok":true}'; end if;
   return '{"error":"bad"}';
-exception when invalid_text_representation or numeric_value_out_of_range or check_violation or not_null_violation then return '{"error":"bad"}';
+exception when invalid_text_representation or numeric_value_out_of_range or check_violation or not_null_violation or invalid_parameter_value then return '{"error":"bad"}';
 end $$;
 revoke all on all functions in schema reading from public;
 revoke all on function public.reading_api(text, jsonb) from public;

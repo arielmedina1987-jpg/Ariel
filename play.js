@@ -8,7 +8,7 @@ const sen=(t,w)=>T(t).split('_').join(`<span class="gap${w?' on':''}">${w?T(w):'
 /* מנוע שאלות: make בונה סבבים של {h: מה רואים, o: תשובות, r: הנכונה, cls, w: מילה לתרגול, why: הסבר} */
 const choice=(title,make)=>function me(){const G=S();if(!G.R){G.R=make();G.n=G.R.length}const q=G.R[G.i];if(!q.m)q.m=mix(q.o);
  app.innerHTML=`<div class="in">${head(title(),G.i/G.n)}${q.h()}<div class="opts ${q.cls||''}">${q.m.map((o,i)=>`<button class="opt" data-i="${i}">${q.v?q.v(o):T(o)}</button>`).join('')}</div><div class="why" aria-live="polite"></div></div>`;bind();
- on('.opt',b=>{if(q.m[b.dataset.i]===q.r){b.classList.add('ok');app.querySelectorAll('.opt').forEach(x=>x.disabled=true);if(!q.t)G.ok++;q.hit?.();if(q.why)$('.why').textContent=T(q.why);good(b);later(()=>++G.i<G.n?page(me):over(G.ok,G.n,`${G.ok} מתוך ${G.n} בניסיון הראשון`),q.why?2600:1350)}else{b.classList.add('no');b.disabled=true;if(!q.t&&q.w)mark(q.w,true,'game');q.t=1;bad()}})};
+ on('.opt',b=>{if(q.m[b.dataset.i]===q.r){b.classList.add('ok');app.querySelectorAll('.opt').forEach(x=>x.disabled=true);if(!q.t)G.ok++;q.hit?.();if(q.why)$('.why').textContent=T(q.why);good(b);later(()=>++G.i<G.n?page(me):over(G.ok,G.n,`${G.ok} מתוך ${G.n} בניסיון הראשון`),q.why?2600:1350)}else{b.classList.add('no');b.disabled=true;if(!q.t&&q.w)mark(q.w,true,'game');if(q.hint)$('.why').innerHTML=T(q.hint);q.t=1;bad()}})};
 const fillGap=(t,w)=>()=>{const e=$('.sen');if(e)e.innerHTML=sen(t,w)};
 const oddQ=()=>{const [a,b]=mix(cats()),r=pick(b[1]);return{o:[...mix(a[1]).slice(0,3),r],r,c:a[0]}};
 const pairQ=()=>{const id=L()===0?'opp':pick(['opp','syn']),z=TOPICS.find(x=>x.id===id),P=L()===0?z.p.slice(0,10):z.p,[p,...x]=mix(P);return{z,a:p[0],r:p[1],x:x.map(y=>y[1])}};
@@ -139,7 +139,7 @@ steps:()=>wrap('#f9cdbf',[1,2,3].map(n=>`<rect x="${242-n*58}" y="${118-n*26}" w
 const snakes=mkSnakes(askQ,true),path=mkPath(catQ),pop=mkPop(catQ),fish=mkFish(pairQ);
 const M=window.MATH({...A,S,L,rnd,redo,choice,COL,wrap,tl,ball,board,mkPath,mkPop,mkFish,mkSnakes});Object.assign(cover,M.cover);
 return{cover,run:{...M.run,snakes,path,pop,fish,search,ehvi,letter,odd,sort,riddle,scene,picsent,fill,order,tf,steps},
-list:[['snakes','סולמות ונחשים','קוראים מילה בקול, מטילים קובייה ומתקדמים'],['path','מסלול מילים','חוצים את הנחל על המילים הנכונות'],['pop','פיצוץ בלוני מילים','מפוצצים רק את המילים המתאימות'],['fish','דיג מילים','דגים הפכים ומילים דומות'],['search','תפזורת','מוצאים מילים מסתתרות']].map(x=>[...x,'','b']).concat(
+how:M.how,mcats:M.cats,list:[['snakes','סולמות ונחשים','קוראים מילה בקול, מטילים קובייה ומתקדמים'],['path','מסלול מילים','חוצים את הנחל על המילים הנכונות'],['pop','פיצוץ בלוני מילים','מפוצצים רק את המילים המתאימות'],['fish','דיג מילים','דגים הפכים ומילים דומות'],['search','תפזורת','מוצאים מילים מסתתרות']].map(x=>[...x,'','b']).concat(
 [['ehvi','אותיות אהו״י','איזו אות עוזרת למילה?'],['letter','האות החסרה','משלימים אות במילה'],['odd','יוצא דופן','איזו מילה לא שייכת?'],['sort','ממיינים לסלים','כל מילה לסל שלה'],['riddle','מי אני?','קוראים חידה ומוצאים תמונה']].map(x=>[...x,'','w']),
 [['scene','משפט לתמונה','רואים תמונה ובוחרים משפט'],['picsent','תמונה למשפט','קוראים משפט ובוחרים תמונה'],['fill','משלימים משפט','איזו מילה חסרה?'],['order','מסדרים משפט','מילים מבולבלות שצריך לסדר'],['tf','נכון או לא נכון?','קוראים ומחליטים'],['steps','מה קרה קודם?','מסדרים סיפור קצר']].map(x=>[...x,'','s']),M.list).map(x=>[x[0],x[1],x[2],'',x[0],x[4]])};
 };

@@ -26,7 +26,7 @@ const log=(kind,item,x={})=>{if(mode==='proof'){if(kind==='game'&&x.ending)(K.st
 let fresh=null;const cache=()=>{if(!demo&&mode==='kid')ls.set('mm-cache-'+token,K)};
 const mark=(p,onn,src='read')=>{const w=strip(p);K.words=K.words.filter(x=>x.w!==w);if(onn)K.words.unshift({w,p});if(mode!=='proof')send('word',{t:token,w,p,on:onn,src});cache()};
 const streak=()=>{let n=0,d=new Date();if(!K.days.includes(dayKey(d)))d=new Date(+d-864e5);while(K.days.includes(dayKey(d))){n++;d=new Date(+d-864e5)}return n};
-const leave=()=>{stopT();if(mode==='lesson'||mode==='proof'){if(mode==='proof')return page(proofs,true);return page(home,true)}page(home,true)};
+let back=()=>{};const leave=()=>{stopT();page(mode==='proof'?proofs:back,true)};
 
 /* מסך הבית של הילד */
 const story=id=>STORIES.find(s=>s.id===id),read=id=>K.reads.some(r=>r.item===id),ends=id=>new Set(K.reads.filter(r=>r.item===id&&r.ending).map(r=>r.ending)).size;
@@ -36,18 +36,24 @@ const setL=n=>{lvl=n;ls.set('mm-lvl-'+token,n)};
 /* הילד בוחר רמה בכניסה הראשונה, ויכול להחליף בכל רגע */
 const arrive=()=>{const n=ls.get('mm-lvl-'+token,0);if(n>=1&&n<=3){lvl=n;page(home,true)}else page(choose,true)};
 function choose(){hb();app.innerHTML=`<div class="in"><h1 style="margin-top:16px">שלום, ${esc(K.name)}! באיזו רמה מתחילים?</h1><p>כל הרמות פתוחות, ואפשר להחליף מתי שרוצים.</p><div class="tiles">${[[1,'סיפורים קצרים','turtle'],[2,'סיפורים קצת יותר ארוכים','dragons'],[3,'סיפורים ארוכים ומאתגרים','clock']].map(x=>`<button class="tile" data-c="${x[0]}">${ART.scene(story(x[2]).cover)}<div class="t"><h3>רמה ${x[0]}</h3><span>${x[1]}</span></div></button>`).join('')}</div></div>`;on('[data-c]',b=>{setL(+b.dataset.c);FX.ok();page(home,true)})}
-function home(){
- hb(...(mode==='lesson'?[]:[['אזור הורים',()=>page(gate,true)]]));const st=stickers(K.stars),n=streak(),left=8-K.stars%8;
- app.innerHTML=(mode==='lesson'?'<div id="ban"><div class="in row sp"><span>קריאה בשיעור עם מיכל</span><button id="bk">סיום השיעור</button></div></div>':'')+
- `<div class="hero">${ART.scene('field tree.225.7 bush.330.4')}<div class="hi in"><h1>שלום, ${esc(K.name)}!</h1><div class="row"><span class="chip">${STAR}${K.stars} כוכבים</span>${n?`<span class="chip">${FIRE}${n===1?'קראנו היום או אתמול':n+' ימים ברצף'}</span>`:''}</div></div>${ART.worm('happy')}</div>
- <div class="in"><h2 style="margin-top:26px">איזה סיפור קוראים?</h2><div class="tabs">${[1,2,3].map(l=>`<button data-l="${l}" aria-pressed="${l===lvl}">רמה ${l}</button>`).join('')}</div>
- <div class="tiles">${STORIES.filter(s=>s.l===lvl).map(s=>`<button class="tile" data-s="${s.id}">${ART.scene(s.cover)}<span class="badge ${read(s.id)?'g':''}">${read(s.id)?'קראתי!':'חדש'}</span><div class="t"><h3>${strip(s.title)}</h3><span>${s.nodes?'בוחרים מה יקרה, '+(ends(s.id)?`${ends(s.id)} מתוך 3 סופים`:'3 סופים שונים'):'סיפור ושאלות'}</span></div></button>`).join('')}</div>
- <h2>בא לי לשחק</h2><div class="tiles gm">${GAMES.map(g=>`<button class="tile" data-g="${g[0]}">${gcov(g[4],g[3])}<div class="t"><h3>${g[1]}</h3><span>${g[2]}</span></div></button>`).join('')}</div>
- ${K.words.length?`<div class="box row sp" style="margin-bottom:34px"><div><h2>המילים שלי</h2><p>${K.words.length===1?'מילה אחת מחכה לתרגול':K.words.length+' מילים מחכות לתרגול'}</p></div><button class="go" id="pr">מתרגלים</button></div>`:''}
- <h2>אלבום המדבקות</h2><p>${st<STICKERS.length?`עוד ${left===1?'כוכב אחד':left+' כוכבים'} למדבקה הבאה`:'האלבום מלא!'}</p><div class="meter"><i style="width:${st<STICKERS.length?K.stars%8/8*100:100}%"></i></div>
- <div class="alb">${STICKERS.map((s,i)=>i<st?`<div>${ART.item(s,s==='cat'?'o':'')}</div>`:'<div class="no">מחכה</div>').join('')}</div></div>`;
- on('[data-l]',b=>{setL(+b.dataset.l);const y=scrollY;home();scrollTo({top:y,behavior:'instant'})});on('[data-s]',b=>{FX.tap();open(b.dataset.s)});on('[data-g]',b=>{FX.tap();play(b.dataset.g)});on('#pr',()=>{wi=0;wok=0;page(practice)});on('#bk',()=>{mode='kid';K=null;page(()=>student(lastId),true)});
-}
+const ban=()=>mode==='lesson'?'<div id="ban"><div class="in row sp"><span>קריאה בשיעור עם מיכל</span><button id="bk">סיום השיעור</button></div></div>':'';
+const unban=()=>on('#bk',()=>{mode='kid';K=null;page(()=>student(lastId),true)});
+const tabs=()=>`<div class="tabs">${[1,2,3].map(l=>`<button data-l="${l}" aria-pressed="${l===lvl}">רמה ${l}</button>`).join('')}</div>`;
+const sCard=(s,b)=>`<button class="tile" data-s="${s.id}">${ART.scene(s.cover)}${b?`<span class="badge ${read(s.id)?'g':''}">${read(s.id)?'קראתי!':'חדש'}</span>`:''}<div class="t"><h3>${strip(s.title)}</h3><span>${s.nodes?'בוחרים מה יקרה, '+(b&&ends(s.id)?`${ends(s.id)} מתוך 3 סופים`:'3 סופים שונים'):'סיפור ושאלות'}</span></div></button>`;
+const gCards=()=>`<div class="tiles gm">${GAMES.map(g=>`<button class="tile" data-g="${g[0]}">${gcov(g[4],g[3])}<div class="t"><h3>${g[1]}</h3><span>${g[2]}</span></div></button>`).join('')}</div>`;
+/* מסך הרמה: שלוש קוביות */
+function home(){back=home;hb(...(mode==='lesson'?[]:[['אזור הורים',()=>page(gate,true)]]));const st=stickers(K.stars),n=streak(),L=STORIES.filter(s=>s.l===lvl),d=L.filter(s=>read(s.id)).length,w=K.words.length;
+ app.innerHTML=ban()+`<div class="hero">${ART.scene('field tree.225.7 bush.330.4')}<div class="hi in"><h1>שלום, ${esc(K.name)}!</h1><div class="row"><span class="chip">${STAR}${K.stars} כוכבים</span>${n?`<span class="chip">${FIRE}${n===1?'קראנו היום או אתמול':n+' ימים ברצף'}</span>`:''}</div></div>${ART.worm('happy')}</div>
+ <div class="in">${tabs()}<div class="cubes"><button class="cube" data-go="s">${ART.scene(['','field book.200.1.5 cat.90.8.0.o','class book.200.1.5 dragon.90.7','nightsea book.200.1.5 turtle.90.7'][lvl])}<div><h3>סיפורים</h3><span>${d?`קראתי ${d} מתוך ${L.length}`:L.length+' סיפורים'}</span></div></button><button class="cube" data-go="g">${gcov('bingo','#c5e6f3')}<div><h3>משחקים</h3><span>${GAMES.length} משחקים</span></div></button>
+ <button class="cube w" data-go="p"><div class="pr">${[0,1,2].map(i=>{const k=STICKERS[st>3?st-3+i:i];return i<st?ART.item(k,k==='cat'?'o':''):STAR}).join('')}</div><div><h3>ההתקדמות שלי</h3><span>${st===1?'מדבקה אחת':st+' מדבקות'}${w?`, ${w===1?'מילה אחת מחכה':w+' מילים מחכות'} לתרגול`:''}</span></div></button></div></div>`;
+ on('[data-l]',b=>{setL(+b.dataset.l);const y=scrollY;FX.tap();home();scrollTo({top:y,behavior:'instant'})});on('[data-go]',b=>{FX.tap();page({s:shelfS,g:shelfG,p:mine}[b.dataset.go],true)});unban()}
+function shelfS(){back=shelfS;hb(['חזרה',()=>page(home,true)]);app.innerHTML=ban()+`<div class="in"><h1 style="margin-top:14px">סיפורים, רמה ${lvl}</h1><div class="tiles">${STORIES.filter(s=>s.l===lvl).map(s=>sCard(s,1)).join('')}</div></div>`;on('[data-s]',b=>{FX.tap();open(b.dataset.s)});unban()}
+function shelfG(){back=shelfG;hb(['חזרה',()=>page(home,true)]);app.innerHTML=ban()+`<div class="in"><h1 style="margin-top:14px">משחקים, רמה ${lvl}</h1>${gCards()}</div>`;on('[data-g]',b=>{FX.tap();play(b.dataset.g)});unban()}
+function mine(){back=mine;hb(['חזרה',()=>page(home,true)]);const st=stickers(K.stars),left=8-K.stars%8,full=st>=STICKERS.length;
+ app.innerHTML=ban()+`<div class="in"><h1 style="margin-top:14px">ההתקדמות שלי</h1><div class="box"><h2>המילים שלי</h2>${K.words.length?`<p>${K.words.length===1?'מילה אחת מחכה לתרגול':K.words.length+' מילים מחכות לתרגול'}</p><div class="row words">${K.words.slice(0,12).map(w=>`<span>${esc(T(w.p))}</span>`).join('')}</div><button class="go" id="pr" style="margin-top:16px">מתרגלים</button>`:'<p>אין כרגע מילים לתרגול. נוגעים במילה קשה בתוך סיפור, והיא מחכה כאן.</p>'}</div>
+ <div class="box"><h2>אלבום המדבקות</h2><p>${full?'האלבום מלא!':`עוד ${left===1?'כוכב אחד':left+' כוכבים'} למדבקה הבאה`}</p><div class="meter"><i style="width:${full?100:K.stars%8/8*100}%"></i></div><div class="alb">${STICKERS.map((s,i)=>i<st?`<div>${ART.item(s,s==='cat'?'o':'')}</div>`:'<div class="no">מחכה</div>').join('')}</div></div>
+ <div class="box"><h2>הסיפורים שקראתי</h2>${[1,2,3].map(l=>{const a=STORIES.filter(s=>s.l===l),d=a.filter(s=>read(s.id)).length;return`<div class="k"><span>רמה ${l}</span><b>${d} מתוך ${a.length}</b></div>`}).join('')}</div></div>`;
+ on('#pr',()=>{wi=0;wok=0;page(practice)});unban()}
 
 /* מדידת זמן ברקע, בלי שעון לילד. נעצרת כשהמסך כבוי, ומי שהשאיר עמוד פתוח זמן רב לא נמדד */
 let t0=0,ms=0,pg=0,wc=0,idle=false,live=false;
@@ -75,7 +81,7 @@ function branch(){const id=path[path.length-1],n=S.nodes[id];app.innerHTML=`<div
  const go=()=>{const t=S.nodes[path[path.length-1]][1];page(branch);run(cnt(t));wc+=cnt(t)};
  on('.opt',b=>{path.push(b.dataset.t);FX.pop();go()});on('#un',()=>{path.pop();FX.tap();go()});
  on('#fin',()=>{const old=ends(S.id);doneRead(S.id,id);if(mode==='proof')K.reads.push({item:S.id,ending:id});const now=ends(S.id),sid=S.id;page(()=>done(now>old?'גילינו סוף חדש!':'הגענו לסוף!',now<3?`${now} מתוך 3 סופים. בחירות אחרות יובילו למקום אחר.`:'כל 3 הסופים התגלו!',()=>open(sid),'לבחור אחרת'))})}
-function done(h,t,again,lab,nx){const f=fresh;fresh=null;app.innerHTML=`<div class="in"><div class="big">${ART.worm('wow')}<h1>${h}</h1><p>${t}</p>${f?`<div class="stk">${ART.item(f,f==='cat'?'o':'')}</div><h2>מדבקה חדשה לאלבום!</h2>`:''}${mode==='proof'?'':`<span class="chip">${STAR}${K.stars} כוכבים</span>`}<div class="row">${nx?`<button class="go" id="nx">${nx[0]}</button>`:'<button class="go" data-x>ממשיכים</button>'}<button class="alt" id="ag">${lab}</button>${nx?`<button class="alt" data-x>${mode==='proof'?'חזרה לרשימה':'למסך הבית'}</button>`:''}</div></div></div>`;bind();on('#ag',again);on('#nx',()=>nx[1]());FX.win();confetti(null,60);redraw=()=>{}}
+function done(h,t,again,lab,nx){const f=fresh;fresh=null;app.innerHTML=`<div class="in"><div class="big">${ART.worm('wow')}<h1>${h}</h1><p>${t}</p>${f?`<div class="stk">${ART.item(f,f==='cat'?'o':'')}</div><h2>מדבקה חדשה לאלבום!</h2>`:''}${mode==='proof'?'':`<span class="chip">${STAR}${K.stars} כוכבים</span>`}<div class="row">${nx?`<button class="go" id="nx">${nx[0]}</button>`:'<button class="go" data-x>ממשיכים</button>'}<button class="alt" id="ag">${lab}</button>${nx?`<button class="alt" data-x>${mode==='proof'?'חזרה לרשימה':'למשחקים'}</button>`:''}</div></div></div>`;bind();on('#ag',again);on('#nx',()=>nx[1]());FX.win();confetti(null,60);redraw=()=>{}}
 
 /* משחקים */
 let G={};
@@ -107,7 +113,7 @@ function memory(){app.innerHTML=`<div class="in">${head(`${G.Z.t}: ${G.pr?G.Z.me
  on('.card',b=>{const i=+b.dataset.i,c=G.cards[i];if(G.up.length>1||G.up.includes(i)||G.dn.includes(c[1]))return;G.up.push(i);b.classList.add('up');b.setAttribute('aria-label',strip(c[0]));FX.tap();if(G.up.length<2)return;const el=k=>app.querySelector(`.card[data-i="${k}"]`),[x,y]=G.up;
   if(G.cards[x][1]===c[1]){later(()=>{G.dn.push(c[1]);G.up=[];[x,y].forEach(k=>el(k)?.classList.add('done'));$('.track i').style.width=$('.track .wr').style.insetInlineStart=G.dn.length/G.n*100+'%';good(b);if(G.dn.length===G.n)later(()=>over(G.n,G.n,`${G.n} זוגות נמצאו!`),1300)},420)}else{later(()=>{G.up=[];[x,y].forEach(k=>{el(k)?.classList.remove('up');el(k)?.setAttribute('aria-label','קלף '+(k+1))})},1300)}})}
 let wi=0,wok=0;
-function practice(){if(!K.words.length||wi>=K.words.length){if(!wok)return page(home,true);log('game','practice',{ok:Math.min(wok,20),n:Math.min(wok,20)});return page(()=>done('עבודה יפה!',wok===1?'מילה אחת כבר לא קשה.':`${wok} מילים כבר לא קשות.`,()=>page(home,true),'למסך הבית'))}const w=K.words[wi];
+function practice(){if(!K.words.length||wi>=K.words.length){if(!wok)return page(mine,true);log('game','practice',{ok:Math.min(wok,20),n:Math.min(wok,20)});return page(()=>done('עבודה יפה!',wok===1?'מילה אחת כבר לא קשה.':`${wok} מילים כבר לא קשות.`,()=>page(home,true),'למסך הרמה'))}const w=K.words[wi];
  app.innerHTML=`<div class="in">${bar()}<div class="big"><p>קוראים בקול:</p><p class="f" style="font-size:60px;line-height:1.6">${esc(T(w.p))}</p><div class="row"><button class="go" id="y">הצלחתי!</button><button class="alt" id="n">עוד לא</button></div></div></div>`;bind();on('#y',b=>{wok++;good(b);mark(w.p,false);later(()=>page(practice),1000)});on('#n',()=>{wi++;FX.tap();page(practice)})}
 
 /* דוח התקדמות: הורים ומיכל */
@@ -142,9 +148,9 @@ async function student(id){lastId=id;const g=gen;hb(['כל התלמידים',()=
  $('form').onsubmit=async e=>{e.preventDefault();if(await ask('edit',{s:sess,id,name:$('#en').value.trim(),level:s.level},$('form .err')))page(()=>student(id),true)};
  const two=(sel,q,op,after)=>on(sel,async b=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent=q;return}if(await ask(op,{s:sess,id},$('form .err')))after()});
  two('#rl','הקישור הישן יפסיק לעבוד. להחליף?','relink',()=>page(()=>student(id),true));two('#rm','כל הנתונים יימחקו לתמיד. למחוק?','remove',()=>page(teacher,true))}
-function proofs(){hb(['חזרה',()=>{mode='kid';K=null;page(teacher,true)}]);app.innerHTML=`<div class="in"><h1 style="margin-top:14px">סיפורים ומשחקים</h1><p>כל מה שהתלמידים רואים, פתוח לקריאה ולמשחק. מה שעושים כאן לא נרשם לאף תלמיד.</p><div class="tabs">${[1,2,3].map(l=>`<button data-l="${l}" aria-pressed="${l===lvl}">רמה ${l}</button>`).join('')}</div>
- <h2>משחקים</h2><div class="tiles gm">${GAMES.map(g=>`<button class="tile" data-g="${g[0]}">${gcov(g[4],g[3])}<div class="t"><h3>${g[1]}</h3><span>${g[2]}</span></div></button>`).join('')}</div>
- <h2>סיפורים</h2><p class="s">בתוך הסיפור אפשר להדליק ניקוד ולבדוק אותו.</p><div class="tiles">${STORIES.filter(s=>s.l===lvl).map(s=>`<button class="tile" data-s="${s.id}">${ART.scene(s.cover)}<div class="t"><h3>${strip(s.title)}</h3><span>${s.nodes?'סיפור בחירה':'סיפור ושאלות'}</span></div></button>`).join('')}</div></div>`;
+function proofs(){hb(['חזרה',()=>{mode='kid';K=null;page(teacher,true)}]);app.innerHTML=`<div class="in"><h1 style="margin-top:14px">סיפורים ומשחקים</h1><p>כל מה שהתלמידים רואים, פתוח לקריאה ולמשחק. מה שעושים כאן לא נרשם לאף תלמיד.</p>${tabs()}
+ <h2>משחקים</h2>${gCards()}
+ <h2>סיפורים</h2><p class="s">בתוך הסיפור אפשר להדליק ניקוד ולבדוק אותו.</p><div class="tiles">${STORIES.filter(s=>s.l===lvl).map(s=>sCard(s,0)).join('')}</div></div>`;
  on('[data-l]',b=>{lvl=+b.dataset.l;proofs()});on('[data-s]',b=>open(b.dataset.s));on('[data-g]',b=>{FX.tap();play(b.dataset.g)})}
 
 /* כניסה */

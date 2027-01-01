@@ -2,7 +2,7 @@
 
 אתר סטטי, בלי שלב בנייה. נתוני התלמידים לא נמצאים כאן אלא במסד נתונים ב-Supabase.
 
-- `stories.js` הסיפורים, `games.js` מילות המשחקים, `art.js` הציורים
+- `stories.js`, `stories-1.js`, `stories-2.js`, `stories-3.js` הסיפורים, `games.js` מילות המשחקים, `art.js`, `art2.js` הציורים
 - `app.js` המסכים, `store.js` שמירת הנתונים, `config.js` כתובת המסד
 - `db/setup.sql` הקמת המסד
 - הכניסה של מיכל: כתובת האתר עם `#michal` בסוף

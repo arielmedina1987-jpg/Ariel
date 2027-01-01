@@ -109,6 +109,7 @@ window.ART={
   return`<g transform="translate(${x} ${200+dy}) scale(${n==='a'?z*1.22:z})">${g}</g>`}).join('')}</svg>`},
  item(n,v,box='-80 -160 160 175'){return`<svg viewBox="${box}" aria-hidden="true">${n==='k'?person(KIDS[v]):D[n](v)}</svg>`},
  raw:(n,v)=>D[n](v),
+ add:x=>Object.assign(D,x),
  names:()=>({bg:Object.keys(BG),items:Object.keys(D),kids:Object.keys(KIDS),big:Object.keys(BIG)}),
  /* דפי, תולעת הספרים: mood = happy | wow | think */
  worm(mood='happy'){const e=mood==='wow'?'<path d="M-15-86q5-8 10 0M5-86q5-8 10 0" stroke="#22343c" stroke-width="4" fill="none" stroke-linecap="round"/>':`<circle cx="-10" cy="-86" r="8" fill="#fff"/><circle cx="10" cy="-86" r="8" fill="#fff"/><circle cx="${mood==='think'?-7:-9}" cy="${mood==='think'?-89:-85}" r="4" fill="#22343c"/><circle cx="${mood==='think'?13:11}" cy="${mood==='think'?-89:-85}" r="4" fill="#22343c"/>`;

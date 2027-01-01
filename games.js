@@ -25,4 +25,4 @@ w:['כָּאן','שָׁם','לְמַעְלָה','לְמַטָּה','בִּפְנ
 w:['אֲבָל','גַּם','אוֹ','רַק','אִם','אֲפִילּוּ','כְּמוֹ','בְּנוֹסָף','לַמְרוֹת','אוּלָם','אַךְ','אֶלָּא','חוּץ מִ־','בְּכָל זֹאת','לְדוּגְמָה','כְּלוֹמַר','כְּמוֹ כֵן','לְעוּמַּת זֹאת']},
 {id:'freq',t:'מילים נפוצות',c:'#f9cdbf',ex:'של, אנחנו, הרבה',
 w:['שֶׁל','הוּא','לֹא','יֵשׁ','אֵין','כָּל','זֶה','אֲנִי','טוֹב','הֵם','אֲנַחְנוּ','הַרְבֵּה','מְאוֹד','פִּתְאוֹם','בְּיַחַד','אוּלַי','רוֹצֶה','יָכוֹל','כּוּלָּם','כִּמְעַט']}];
-window.STICKERS=['dog','cat','parrot','turtle','cake','frog','dragon','box','cow','compass','rooster','watch','crow','machine','heart','map'];
+window.STICKERS=['dog','cat','parrot','turtle','cake','frog','dragon','box','cow','compass','rooster','watch','crow','machine','heart','map','robot','fish','rocket','butterfly','boat','star','snail','bike','bee','kite','bird','lamp','drum','light','tent','umbrella'];

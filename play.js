@@ -81,15 +81,37 @@ const DOT=[[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]],die=n=>`<sv
 const KID='<svg viewBox="-80 -160 160 175" aria-hidden="true">',askQ=()=>{const k=pick(['fill','pair','odd','tf']);
  if(k==='fill'){const f=pick(GD.fill[L()]);return{id:f[0],t:sen(f[0]),raw:f[0],o:mix(f.slice(1)),r:f[1]}}if(k==='tf'){const f=pick(GD.tf[L()]);return{id:f[0],raw:f[0],o:['נכון','לא נכון'],r:f[1]?'נכון':'לא נכון'}}
  if(k==='odd'){const q=oddQ();return{id:q.r,raw:'איזו מילה לא שייכת?',o:mix(q.o.slice(1)),r:q.r}}const q=pairQ();return{id:q.a+q.z.id,raw:(q.z.id==='opp'?'מה ההפך של ':'מה דומה במשמעות ל־')+q.a+'?',o:mix([q.r,...q.x.slice(0,2)]),r:q.r}};
+/* קריאת מילה בקול: זיהוי הדיבור של הדפדפן. אם הוא לא זמין, המשחק ממשיך עם שאלות. */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let srOff=!SR;
+/* אותיות שנשמעות אותו דבר נחשבות זהות, כי אי אפשר להבדיל ביניהן בשמיעה (כלב/קלב, אבל לא חלב) */
+const snd=(w,k)=>{let t=strip(w).replace(/[^א-ת]/g,'').replace(/[ךםןףץ]/g,c=>'כמנפצ'['ךםןףץ'.indexOf(c)]).replace(/ט/g,'ת').replace(/ע/g,'א').replace(/וו/g,'ו').replace(/יי/g,'י').replace(/ה$/,'א');return k?t[0].replace('ק','כ')+t.slice(1).replace(/כ/g,'ח'):t.replace(/ק/g,'כ')};
+const same=(h,w)=>{const a=strip(h).replace(/[^א-ת ]/g,' ').split(/\s+/).filter(Boolean);return[...a,a.join('')].some(x=>x&&(snd(x)===snd(w)||snd(x,1)===snd(w,1)))};
+const wordsL=()=>[...new Set([...cats().flatMap(c=>c[1]),...PICS.filter(x=>x[5]===L()+1).map(x=>x[0])])].filter(w=>letters(w).length>2);
+/* done: 'ok' נקרא נכון, 'no' מילה אחרת, 'none' לא נשמע כלום, 'off' אין זיהוי */
+const listen=(el,w,done)=>{let r,end=false,hit=false,heard=false;const fin=x=>{if(end)return;end=true;clearTimeout(to);clearInterval(iv);try{r.abort()}catch(e){}if(el.isConnected)done(x)};
+ const to=setTimeout(()=>{try{r.stop()}catch(e){}setTimeout(()=>fin(heard?'no':'none'),1200)},7000),iv=setInterval(()=>{if(!el.isConnected)fin('gone')},300);
+ try{r=new SR();r.lang='he-IL';r.interimResults=true;r.maxAlternatives=5;r.continuous=false;
+  r.onresult=e=>{let last=false;for(const s of e.results){last=s.isFinal;for(const a of s)if(a.transcript.trim()){heard=true;if(same(a.transcript,w))hit=true}}if(hit)fin('ok');else if(last&&heard)fin('no')};
+  r.onerror=e=>fin(e.error==='no-speech'||e.error==='aborted'?'none':'off');r.onend=()=>fin(hit?'ok':heard?'no':'none');r.start()}catch(e){fin('off')}};
+const MICW='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="13" rx="4" fill="#fff"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>';
 function snakes(){const G=S();if(!G.me){G.me=1;G.pc=1;G.ph='q';G.q=null;G.n=0;G.seen=[];G.die=5}
- if(G.ph==='q'&&!G.q){let k=0;do G.q=askQ();while(G.seen.includes(G.q.id)&&k++<40);G.seen.push(G.q.id)}
- const pane=G.ph==='q'?`<h2 class="ask" style="font-size:22px;line-height:1.5">${sen(G.q.raw)}</h2><div class="opts r">${G.q.o.map((o,i)=>`<button class="opt" data-i="${i}">${T(o)}</button>`).join('')}</div>`:`<div class="turn"><button class="die" id="die" aria-label="קובייה" ${G.ph==='roll'?'':'disabled'}>${die(G.die)}</button><h2 id="msg" aria-live="polite">${G.ph==='roll'?'נכון! נוגעים בקובייה':G.ph==='pc'?'התור של דפי':''}</h2></div>`;
+ const talk=!srOff&&!G.ask;if(G.ph==='q'&&talk&&!G.w){if(!G.W?.length)G.W=mix(wordsL());G.w=G.W.pop();G.miss=0;G.mute=0}
+ if(G.ph==='q'&&!talk&&!G.q){let k=0;do G.q=askQ();while(G.seen.includes(G.q.id)&&k++<40);G.seen.push(G.q.id)}
+ const pane=G.ph==='q'&&talk?`<div class="rdw"><div class="wd f">${G.miss?G.w:T(G.w)}</div><button id="mic" aria-label="להקליט את המילה">${MICW}<b>להקליט</b></button></div><p class="why" id="hint" aria-live="polite">${G.mute?'לא שמעתי. נוגעים, מחכים רגע וקוראים בקול':G.miss?'עוד ניסיון. המילה מנוקדת עכשיו':'נוגעים במיקרופון וקוראים את המילה בקול'}</p>${G.mute>1?'<div class="row" style="justify-content:center"><button class="alt" id="toq">להמשיך עם שאלות</button></div>':''}`:G.ph==='q'?`<h2 class="ask" style="font-size:22px;line-height:1.5">${sen(G.q.raw)}</h2><div class="opts r">${G.q.o.map((o,i)=>`<button class="opt" data-i="${i}">${T(o)}</button>`).join('')}</div>`:`<div class="turn"><button class="die" id="die" aria-label="קובייה" ${G.ph==='roll'?'':'disabled'}>${die(G.die)}</button><h2 id="msg" aria-live="polite">${G.ph==='roll'?'נוגעים בקובייה!':G.ph==='pc'?'התור של דפי':''}</h2></div>`;
  app.innerHTML=`<div class="in">${bar()}<div class="brd">${board()}<div class="pw" id="me" style="${at(G.me,-16)}">${KID}${ART.raw('rocket','')}</svg></div><div class="pw b" id="pc" style="${at(G.pc,20)}">${ART.worm()}</div></div>${pane}</div>`;bind();
  const msg=t=>{const e=$('#msg');if(e)e.textContent=t};
  const go=(who,n,then)=>{const el=()=>$('#'+who),off=who==='me'?-16:20;let k=n;const put=()=>{const e=el();if(e)e.style.cssText=at(G[who],off)};const step=()=>{if(k-->0&&G[who]<END){G[who]++;put();tone(500+G[who]*12,0,.07);later(step,330);return}const a=UP[G[who]],b=DN[G[who]];if(a||b){later(()=>{G[who]=a||b;put();if(a){FX.ok();say('סולם! עולים!','wow')}else{FX.no();say('אופס, נחש!','think')}later(then,900)},350)}else later(then,450)};step()};
- const end=()=>{if(G.me>=END){FX.win();confetti($('.brd'),60);G.ph='x';later(()=>over(G.ok,G.n,`הגענו ראשונים! ${G.ok} מתוך ${G.n} תשובות נכונות`),1300);return 1}if(G.pc>=END){G.ph='x';say('דפי במקום הראשון!','happy');later(()=>over(G.ok,G.n,`משחק צמוד! ${G.ok} מתוך ${G.n} תשובות נכונות`),1500);return 1}};
- const pcTurn=()=>{G.ph='pc';page(snakes);const n=1+rnd(3);later(()=>{G.die=n;$('#die').innerHTML=die(n);$('#die').classList.add('roll');FX.tap();later(()=>go('pc',n,()=>{if(end())return;G.ph='q';G.q=null;page(snakes)}),550)},650)};
+ const end=()=>{if(G.me>=END){FX.win();confetti($('.brd'),60);G.ph='x';later(()=>over(G.ok,G.n,`הגענו ראשונים! ${G.ok} מתוך ${G.n} בניסיון הראשון`),1300);return 1}if(G.pc>=END){G.ph='x';say('דפי במקום הראשון!','happy');later(()=>over(G.ok,G.n,`משחק צמוד! ${G.ok} מתוך ${G.n} בניסיון הראשון`),1500);return 1}};
+ const pcTurn=()=>{G.ph='pc';page(snakes);const n=1+rnd(3);later(()=>{G.die=n;$('#die').innerHTML=die(n);$('#die').classList.add('roll');FX.tap();later(()=>go('pc',n,()=>{if(end())return;G.ph='q';G.q=null;G.w=null;page(snakes)}),550)},650)};
  if(G.ph==='go'||G.ph==='pc')return;
+ const again=()=>{const y=scrollY;page(snakes);scrollTo({top:y,behavior:'instant'})};
+ on('#toq',()=>{G.ask=1;G.q=null;again()});
+ on('#mic',b=>{if(b.classList.contains('on'))return;b.classList.add('on');b.querySelector('b').textContent='מקשיבים...';$('#hint').textContent='עכשיו קוראים!';listen(b,G.w,x=>{
+  if(x==='off'){srOff=true;G.q=null;say('הזיהוי לא עובד כאן. ממשיכים עם שאלות','think');return again()}
+  if(x==='none'){G.mute++;return again()}G.mute=0;
+  if(x==='ok'){G.n=Math.min(20,G.n+1);if(!G.miss)G.ok=Math.min(G.n,G.ok+1);$('.wd').classList.add('ok');good($('.wd'));return later(()=>{G.ph='roll';page(snakes)},1100)}
+  if(++G.miss<3){bad();return again()}
+  G.n=Math.min(20,G.n+1);mark(G.w,true,'game');FX.no();say('נתרגל אותה אחר כך. צעד אחד','think');b.disabled=true;later(()=>go('me',1,()=>{if(!end())pcTurn()}),1500)})});
  on('.opt',b=>{const r=G.q.o[b.dataset.i]===G.q.r;app.querySelectorAll('.opt').forEach(x=>x.disabled=true);G.n=Math.min(20,G.n+1);if(r){G.ok=Math.min(G.n,G.ok+1);b.classList.add('ok');FX.ok();later(()=>{G.ph='roll';page(snakes)},650)}else{b.classList.add('no');[...app.querySelectorAll('.opt')].find(x=>G.q.o[x.dataset.i]===G.q.r).classList.add('ok');FX.no();say('זאת התשובה. הפעם צעד אחד','think');later(()=>go('me',1,()=>{if(!end())pcTurn()}),1700)}});
  on('#die',b=>{if(G.ph!=='roll')return;G.ph='go';b.disabled=true;const n=1+rnd(6);b.classList.add('roll');let k=6;const spin=()=>{if(k-->0){b.innerHTML=die(1+rnd(6));FX.tap();later(spin,70)}else{G.die=n;b.innerHTML=die(n);msg(n===1?'צעד אחד':n+' צעדים');later(()=>go('me',n,()=>{if(!end())pcTurn()}),400)}};spin()})}
 
@@ -114,7 +136,7 @@ order:()=>wrap('#ddd0ee',tl(206,54,'אני',62)+tl(128,54,'אוהב',78)+tl(150,
 tf:()=>wrap('#fbe2a2','<circle cx="198" cy="75" r="40" fill="#74c08a"/><path d="M180 76l13 14 24-29" stroke="#fff" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="102" cy="75" r="40" fill="#ee7f6d"/><path d="M88 61l28 28m0-28l-28 28" stroke="#fff" stroke-width="11" stroke-linecap="round"/>'),
 steps:()=>wrap('#f9cdbf',[1,2,3].map(n=>`<rect x="${242-n*58}" y="${118-n*26}" width="58" height="${n*26+40}" fill="${COL[n]}"/><text x="${271-n*58}" y="${150-n*26}" font-size="28">${n}</text>`).join(''))};
 return{cover,run:{snakes,path,pop,fish,search,ehvi,letter,odd,sort,riddle,scene,picsent,fill,order,tf,steps},
-list:[['snakes','סולמות ונחשים','עונים, מטילים קובייה ומתקדמים'],['path','מסלול מילים','חוצים את הנחל על המילים הנכונות'],['pop','פיצוץ בלוני מילים','מפוצצים רק את המילים המתאימות'],['fish','דיג מילים','דגים הפכים ומילים דומות'],['search','תפזורת','מוצאים מילים מסתתרות']].map(x=>[...x,'','b']).concat(
+list:[['snakes','סולמות ונחשים','קוראים מילה בקול, מטילים קובייה ומתקדמים'],['path','מסלול מילים','חוצים את הנחל על המילים הנכונות'],['pop','פיצוץ בלוני מילים','מפוצצים רק את המילים המתאימות'],['fish','דיג מילים','דגים הפכים ומילים דומות'],['search','תפזורת','מוצאים מילים מסתתרות']].map(x=>[...x,'','b']).concat(
 [['ehvi','אותיות אהו״י','איזו אות עוזרת למילה?'],['letter','האות החסרה','משלימים אות במילה'],['odd','יוצא דופן','איזו מילה לא שייכת?'],['sort','ממיינים לסלים','כל מילה לסל שלה'],['riddle','מי אני?','קוראים חידה ומוצאים תמונה']].map(x=>[...x,'','w']),
 [['scene','משפט לתמונה','רואים תמונה ובוחרים משפט'],['picsent','תמונה למשפט','קוראים משפט ובוחרים תמונה'],['fill','משלימים משפט','איזו מילה חסרה?'],['order','מסדרים משפט','מילים מבולבלות שצריך לסדר'],['tf','נכון או לא נכון?','קוראים ומחליטים'],['steps','מה קרה קודם?','מסדרים סיפור קצר']].map(x=>[...x,'','s'])).map(x=>[x[0],x[1],x[2],'',x[0],x[4]])};
 };

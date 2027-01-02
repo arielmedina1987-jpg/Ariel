@@ -50,13 +50,13 @@ const gCards=m=>GRP.filter(([k])=>!m||k===m).map(([k,t])=>`<h2 class="gh">${t}</
 const playedG=g=>(K.stages||[]).some(x=>x.item===g&&(x.ending==='l'+lvl||TOPICS.some(z=>z.id===x.ending)));
 /* שלוש הקוביות הראשיות, אצל הילד וגם באזור של מיכל */
 const root=()=>mode==='proof'?proofs():home();
-const cubes=(L,d)=>`<button class="cube" data-go="s">${ART.scene(['','field book.200.1.5 cat.90.8.0.o','class book.200.1.5 dragon.90.7','nightsea book.200.1.5 turtle.90.7'][lvl])}<div><h3>סיפורים</h3><span>${d?`קראתי ${d} מתוך ${L.length}`:L.length+' סיפורים'}</span></div></button><button class="cube" data-go="g">${gcov('bingo','#c5e6f3')}<div><h3>משחקים</h3><span>${GAMES.length-MG()} משחקים</span></div></button>
+const cubes=(L,d)=>`<button class="cube" data-go="s">${ART.scene(['','field book.200.1.5 cat.90.8.0.o','class book.200.1.5 dragon.90.7','nightsea book.200.1.5 turtle.90.7'][lvl])}<div><h3>סיפורים</h3><span>${d?`קראתי ${d} מתוך ${L.length}`:L.length+' סיפורים'}</span></div></button><button class="cube" data-go="g">${gcov('bingo','#c5e6f3')}<div><h3>משחקים</h3><span>${GAMES.length-MG()} משחקים</span></div></button>${VZ.tile()}
  <button class="cube w mth" data-go="m">${gcov('math','')}<div><h3>משחקי חשבון</h3><span>${MG()} משחקים עם מספרים</span></div></button>`;
 const goCube=()=>on('[data-go]',b=>{FX.tap();page({s:shelfS,g:shelfG,m:shelfM,p:mine}[b.dataset.go],true)});
 /* מסך הרמה */
 function home(){vz=false;back=home;hb(...(mode==='lesson'?[]:[['אזור הורים',()=>page(gate,true)]]));const st=stickers(K.stars),n=streak(),L=STORIES.filter(s=>s.l===lvl),d=L.filter(s=>read(s.id)).length,w=K.words.length;
  app.innerHTML=ban()+`<div class="hero">${ART.scene('field tree.225.7 bush.330.4')}<div class="hi in"><h1>שלום, ${esc(K.name)}!</h1><div class="row"><span class="chip">${STAR}${K.stars} כוכבים</span>${n>1?`<span class="chip">${FIRE}${n} ימים ברצף</span>`:n&&K.days.includes(dayKey(new Date()))?`<span class="chip">${FIRE}קראתי היום!</span>`:''}</div></div>${ART.worm('happy')}</div>
- <div class="in">${VZ.tiles()}${tabs()}<div class="cubes">${cubes(L,d)}
+ <div class="in">${tabs()}<div class="cubes">${cubes(L,d)}
  <button class="cube w" data-go="p"><div class="pr">${[0,1,2].map(i=>{const k=STICKERS[st>3?st-3+i:i];return i<st?ART.item(k,k==='cat'?'o':''):STAR}).join('')}</div><div><h3>ההתקדמות שלי</h3><span>${st===1?'מדבקה אחת':st+' מדבקות'}${w?`, ${w===1?'מילה אחת מחכה':w+' מילים מחכות'} לתרגול`:''}</span></div></button></div></div>`;
  on('[data-l]',b=>{setL(+b.dataset.l);const y=scrollY;FX.tap();home();scrollTo({top:y,behavior:'instant'})});goCube();VZ.bindTiles();unban()}
 function shelfS(){back=shelfS;hb(['חזרה',()=>page(root,true)]);app.innerHTML=ban()+`<div class="in"><h1 style="margin-top:14px">סיפורים, רמה ${lvl}</h1><div class="tiles">${STORIES.filter(s=>s.l===lvl).map(s=>sCard(s,mode!=='proof')).join('')}</div></div>`;on('[data-s]',b=>{FX.tap();open(b.dataset.s)});unban()}
@@ -192,7 +192,7 @@ async function student(id){lastId=id;const g=gen;hb(['כל התלמידים',()=
  $('form').onsubmit=async e=>{e.preventDefault();if(await ask('edit',{s:sess,id,name:$('#en').value.trim(),level:s.level},$('form .err')))page(()=>student(id),true)};
  const two=(sel,q,op,after)=>on(sel,async b=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent=q;return}if(await ask(op,{s:sess,id},$('form .err')))after()});
  two('#rl','הקישור הישן יפסיק לעבוד. להחליף?','relink',()=>page(()=>student(id),true));two('#rm','כל הנתונים יימחקו לתמיד. למחוק?','remove',()=>page(teacher,true))}
-function proofs(){vz=false;back=proofs;hb(['חזרה',()=>{mode='kid';K=null;page(teacher,true)}]);app.innerHTML=`<div class="in"><h1 style="margin-top:14px">סיפורים ומשחקים</h1><p>כל מה שהתלמידים רואים, פתוח לקריאה ולמשחק. מה שעושים כאן לא נרשם לאף תלמיד.</p>${VZ.tiles()}${tabs()}<div class="cubes">${cubes(STORIES.filter(s=>s.l===lvl),0)}</div></div>`;
+function proofs(){vz=false;back=proofs;hb(['חזרה',()=>{mode='kid';K=null;page(teacher,true)}]);app.innerHTML=`<div class="in"><h1 style="margin-top:14px">סיפורים ומשחקים</h1><p>כל מה שהתלמידים רואים, פתוח לקריאה ולמשחק. מה שעושים כאן לא נרשם לאף תלמיד.</p>${tabs()}<div class="cubes">${cubes(STORIES.filter(s=>s.l===lvl),0)}</div></div>`;
  on('[data-l]',b=>{lvl=+b.dataset.l;FX.tap();proofs()});goCube();VZ.bindTiles()}
 
 /* כניסה */

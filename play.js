@@ -44,7 +44,7 @@ function sort(){const G=S();if(!G.R){const c=mix(cats()).slice(0,2);G.c=c;G.R=mi
 
 /* מסלול מילים: חוצים את הנחל על אבנים מקטגוריה אחת */
 const catQ=()=>{const [c,...x]=mix(cats());return[c,mix(x.flatMap(y=>y[1]))]};
-const mkPath=init=>function path(){const G=S();if(!G.R){const [c,no]=init();G.c=c;G.n=6;G.R=mix(c[1]).slice(0,6).map((w,i)=>mix([w,no[i*2],no[i*2+1]]));G.hit=[];G.t=0}
+const mkPath=init=>function path(){const G=S();if(!G.R){const [c,no]=init();G.c=c;G.n=Math.min(6,c[1].length);G.R=mix(c[1]).slice(0,6).map((w,i)=>mix([w,no[i*2],no[i*2+1]]));G.hit=[];G.t=0}
  const ok=w=>G.c[1].includes(w);
  app.innerHTML=`<div class="in">${bar()}<h2 class="ask">עוברים את הנחל רק על: <span style="color:#a8402f">${T(G.c[0])}</span></h2><div class="riv"><div class="bank">${G.i===G.n?ART.worm('wow'):''}הגדה השנייה</div>${G.R.map((r,i)=>[r,i]).reverse().map(([r,i])=>`<div class="rw ${i===G.i?'cur':'off'}">${r.map((w,k)=>`<button data-r="${i}" data-k="${k}" ${i===G.i?'':'tabindex="-1"'} class="${G.hit[i]===k?'yes':''}">${T(w)}${G.hit[i]===k&&i===G.i-1&&G.i<G.n?ART.worm():''}</button>`).join('')}</div>`).join('')}<div class="bank">${G.i===0?ART.worm():''}מתחילים כאן</div></div></div>`;bind();
  on('.riv .cur button',b=>{const w=G.R[G.i][b.dataset.k];if(b.disabled)return;if(ok(w)){G.hit[G.i]=+b.dataset.k;if(!G.t)G.ok++;G.t=0;G.i++;tone(440+G.i*80,0,.18);confetti(b,8);const y=scrollY;page(path);scrollTo({top:y,behavior:'instant'});if(G.i===G.n){good($('.riv'));later(()=>over(G.ok,G.n,`חצינו את הנחל! ${G.ok} מתוך ${G.n} צעדים בניסיון הראשון`),1900)}}else{G.t=1;b.classList.add('no');b.disabled=true;bad()}})}
